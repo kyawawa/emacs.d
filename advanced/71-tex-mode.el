@@ -1,7 +1,7 @@
-;; -*- Mode: Emacs-Lisp; Coding: utf-8; no-compile: t -*-
 ;;; tex-mode.el --- Elisp settings for TeX
 
 (use-package auctex
+  :ensure t
   :defer t
   :bind (:map reftex-mode-map
         ("\C-cr" . reftex-reference)
@@ -54,6 +54,7 @@
   )
 
 (use-package company-auctex
+  :ensure t
   :after auctex
   :init
   (company-auctex-init))

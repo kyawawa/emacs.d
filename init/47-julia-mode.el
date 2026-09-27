@@ -1,4 +1,3 @@
-;; -*- Mode: Emacs-Lisp; Coding: utf-8; no-compile: t -*-
 ;;; 48-julia-mode.el --- Elisp settings for julia-mode
 
 (set-language-environment "UTF-8")

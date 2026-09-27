@@ -1,22 +1,76 @@
-;;; -*- Mode: Emacs-Lisp; Coding: utf-8; no-compile: t -*-
-;;; Code:
-
 ;; (require 'profiler)
 ;; (profiler-start 'cpu)
 
-(defvar bootstrap-version)
-(defvar straight-check-for-modifications '(check-on-save find-when-checking))
-(let ((bootstrap-file
-       (expand-file-name "straight/repos/straight.el/bootstrap.el" user-emacs-directory))
-      (bootstrap-version 5))
-  (unless (file-exists-p bootstrap-file)
-    (with-current-buffer
-        (url-retrieve-synchronously
-         "https://raw.githubusercontent.com/raxod502/straight.el/develop/install.el"
-         'silent 'inhibit-cookies)
-      (goto-char (point-max))
-      (eval-print-last-sexp)))
-  (load bootstrap-file nil 'nomessage))
+(defun my-enable-advanced-config ()
+  "Create symbolic links for advanced Emacs configuration files."
+  (interactive)
+  (let ((source-dir (expand-file-name "~/.emacs.d/advanced/"))
+        (dest-dir   (expand-file-name "~/.emacs.d/init/")))
+    (dolist (source
+             (directory-files source-dir t "\\.el\\'"))
+      (let ((dest (expand-file-name
+                   (file-name-nondirectory source)
+                   dest-dir)))
+        (cond
+         ;; Skip if the correct symbolic link already exists.
+         ((equal (file-symlink-p dest) source)
+          (message "Already linked: %s" dest))
+
+         ;; Do not overwrite an existing regular file or another symlink.
+         ((or (file-exists-p dest)
+              (file-symlink-p dest))
+          (message "Skipped because destination exists: %s" dest))
+
+         ;; Create the symbolic link.
+         (t
+          (make-symbolic-link source dest)
+          (message "Created: %s -> %s" dest source)))))))
+
+;; Install elpaca
+(defvar elpaca-installer-version 0.12)
+(defvar elpaca-directory (expand-file-name "elpaca/" user-emacs-directory))
+(defvar elpaca-builds-directory (expand-file-name "builds/" elpaca-directory))
+(defvar elpaca-sources-directory (expand-file-name "sources/" elpaca-directory))
+(defvar elpaca-order '(elpaca :repo "https://github.com/progfolio/elpaca.git"
+                              :ref nil :depth 1 :inherit ignore
+                              :files (:defaults "elpaca-test.el" (:exclude "extensions"))
+                              :build (:not elpaca-activate)))
+(let* ((repo  (expand-file-name "elpaca/" elpaca-sources-directory))
+       (build (expand-file-name "elpaca/" elpaca-builds-directory))
+       (order (cdr elpaca-order))
+       (default-directory repo))
+  (add-to-list 'load-path (if (file-exists-p build) build repo))
+  (unless (file-exists-p repo)
+    (make-directory repo t)
+    (when (<= emacs-major-version 28) (require 'subr-x))
+    (condition-case-unless-debug err
+        (if-let* ((buffer (pop-to-buffer-same-window "*elpaca-bootstrap*"))
+                  ((zerop (apply #'call-process `("git" nil ,buffer t "clone"
+                                                  ,@(when-let* ((depth (plist-get order :depth)))
+                                                      (list (format "--depth=%d" depth) "--no-single-branch"))
+                                                  ,(plist-get order :repo) ,repo))))
+                  ((zerop (call-process "git" nil buffer t "checkout"
+                                        (or (plist-get order :ref) "--"))))
+                  (emacs (concat invocation-directory invocation-name))
+                  ((zerop (call-process emacs nil buffer nil "-Q" "-L" "." "--batch"
+                                        "--eval" "(byte-recompile-directory \".\" 0 'force)")))
+                  ((require 'elpaca))
+                  ((elpaca-generate-autoloads "elpaca" repo)))
+            (progn (message "%s" (buffer-string)) (kill-buffer buffer))
+          (error "%s" (with-current-buffer buffer (buffer-string))))
+      ((error) (warn "%s" err) (delete-directory repo 'recursive))))
+  (unless (require 'elpaca-autoloads nil t)
+    (require 'elpaca)
+    (elpaca-generate-autoloads "elpaca" repo)
+    (let ((load-source-file-function nil)) (load "./elpaca-autoloads"))))
+(add-hook 'after-init-hook #'elpaca-process-queues)
+(elpaca `(,@elpaca-order))
+
+;; Install use-package support
+(elpaca elpaca-use-package
+        ;; Enable use-package :ensure support for Elpaca.
+        (elpaca-use-package-mode))
+;; elpaca
 
 (add-to-list 'load-path (locate-user-emacs-file "site-lisp"))
 
@@ -33,17 +87,15 @@
 ;;                (when (file-newer-than-file-p el elc)
 ;;                  (byte-compile-file el)))))
 
-(straight-use-package 'use-package)
-;; use-package will use straight.el to automatically install missing packages
-(setq straight-use-package-by-default t)
 (require 'bind-key)
 
 (use-package init-loader
-  :init
-  (init-loader-load (expand-file-name "init" user-emacs-directory))
+  :ensure (:wait t)
   :custom
-  ;; (init-loader-byte-compile t)
+  (init-loader-byte-compile t)
   (init-loader-show-log-after-init 'error-only)
+  :config
+  (init-loader-load (expand-file-name "init" user-emacs-directory))
   )
 
 (add-hook 'emacs-startup-hook
@@ -72,15 +124,17 @@
 (when (member "Cascadia Code" (font-family-list))
   (add-to-list 'default-frame-alist '(font . "Cascadia Code 14")))
 
-;; (set-default-coding-systems 'utf-8-unix)
-;; (set-keyboard-coding-system 'utf-8-unix)
-;; (prefer-coding-system 'utf-8-unix)
+(set-default-coding-systems 'utf-8-unix)
+(set-keyboard-coding-system 'utf-8)
+(prefer-coding-system 'utf-8)
 ;;; End Windows settings
 
 ;; Share clipboard
 (use-package xclip
+  :ensure t
+  :if (eq system-type 'gnu/linux)
   :config
-  (when (eq 0 (shell-command "type xclip"))
+  (when (executable-find "xclip")
     (xclip-mode 1)))
 
 ;; Don't distinguish upper/lower cases when search
@@ -209,6 +263,7 @@
 ;;   (add-hook mode-hook #'(lambda () (hs-minor-mode t))))
 ;; (bind-key "C-c ;" 'hs-toggle-hiding)
 (use-package origami
+  :ensure t
   :demand
   :config
   (define-prefix-command 'origami-mode-map)
@@ -231,6 +286,7 @@
 
 ;;; anzu
 (use-package anzu
+  :ensure t
   :init
   (global-anzu-mode +1)
   (set-face-attribute 'anzu-mode-line nil
@@ -244,6 +300,7 @@
 
 ;;; dtrt-indent
 (use-package dtrt-indent
+  :ensure t
   :init
   (dtrt-indent-global-mode t)
   :custom
@@ -261,33 +318,33 @@
   :config
   (add-hook 'gitconfig-mode-hook #'(lambda () (setq indent-tabs-mode nil))))
 
-(use-package git-gutter
-  :init
-  ;; If you enable global minor mode
-  (global-git-gutter-mode t)
-  ;; If you would like to use git-gutter.el and linum-mode
-  ;; (git-gutter:linum-setup)
-  ;; If you enable git-gutter-mode for some modes
-  ;; (add-hook 'ruby-mode-hook 'git-gutter-mode)
-  :config
-  (set-face-background 'git-gutter:modified "purple") ;; background color
-  (set-face-foreground 'git-gutter:added "green")
-  (set-face-foreground 'git-gutter:deleted "red")
-  (set-face-foreground 'git-gutter:separator "blue")
-  :bind
-  ;; ("C-x g" . git-gutter-mode)
-  ("C-x v =" . git-gutter:popup-hunk)
-  ("C-x p" . git-gutter:previous-hunk)
-  ("C-x n" . git-gutter:next-hunk)
-  ("C-x v r" . git-gutter:revert-hunk)
-  ("C-x v s" . git-gutter:stage-hunk)
-  ("C-x v SPC" . git-gutter:mark-hunk)
-  :custom
-  (git-gutter:modified-sign " ")
-  (git-gutter:added-sign "+")
-  (git-gutter:deleted-sign "-")
-  (git-gutter:separator-sign "|")
-  (git-gutter:always-show-separator t))
+;; (use-package git-gutter
+;;   :init
+;;   ;; If you enable global minor mode
+;;   (global-git-gutter-mode t)
+;;   ;; If you would like to use git-gutter.el and linum-mode
+;;   ;; (git-gutter:linum-setup)
+;;   ;; If you enable git-gutter-mode for some modes
+;;   ;; (add-hook 'ruby-mode-hook 'git-gutter-mode)
+;;   :config
+;;   (set-face-background 'git-gutter:modified "purple") ;; background color
+;;   (set-face-foreground 'git-gutter:added "green")
+;;   (set-face-foreground 'git-gutter:deleted "red")
+;;   (set-face-foreground 'git-gutter:separator "blue")
+;;   :bind
+;;   ;; ("C-x g" . git-gutter-mode)
+;;   ("C-x v =" . git-gutter:popup-hunk)
+;;   ("C-x p" . git-gutter:previous-hunk)
+;;   ("C-x n" . git-gutter:next-hunk)
+;;   ("C-x v r" . git-gutter:revert-hunk)
+;;   ("C-x v s" . git-gutter:stage-hunk)
+;;   ("C-x v SPC" . git-gutter:mark-hunk)
+;;   :custom
+;;   (git-gutter:modified-sign " ")
+;;   (git-gutter:added-sign "+")
+;;   (git-gutter:deleted-sign "-")
+;;   (git-gutter:separator-sign "|")
+;;   (git-gutter:always-show-separator t))
 
 ;; magit
 (use-package magit
@@ -302,6 +359,7 @@
 
 ;;; rainbow-mode
 (use-package rainbow-mode
+  :ensure t
   :init
   (dolist (mode-hook '(css-mode-hook  web-mode-hook
                        html-mode-hook vrml-mode-hook
@@ -323,26 +381,6 @@
 ;;   (add-hook 'shell-dynamic-complete-functions
 ;;             'bash-completion-dynamic-complete))
 
-;; vrml mode
-(use-package vrml-mode
-  :straight nil
-  :mode "\\.wrl\\'")
-
-;; yaml mode
-(use-package yaml-mode
-  :mode ("\\.rosinstall\\'"
-         "\\.cnoid\\'" ;; Choreonoid project file
-         "\\.body\\'"  ;; Choreonoid body file
-         ))
-
-(use-package cmake-mode
-  :defer t)
-
-;; Euslisp mode
-(use-package euslisp-mode
-  :straight nil
-  :mode "\\.l\\'")
-
 (custom-set-faces
  ;; custom-set-faces was added by Custom.
  ;; If you edit it by hand, you could mess it up, so be careful.
@@ -356,3 +394,9 @@
 ;; (profiler-stop)
 
 ;;; init.el ends here
+(custom-set-variables
+ ;; custom-set-variables was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ '(safe-local-variable-values '((no-compile . t))))

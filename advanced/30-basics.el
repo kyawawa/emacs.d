@@ -1,5 +1,3 @@
-;; -*- Mode: Emacs-Lisp; Coding: utf-8; no-compile: t -*-
-
 ;; paste with indent
 (defun yank-with-indent ()
   (interactive)
@@ -21,7 +19,6 @@
 ;; TODO: http://d.hatena.ne.jp/higepon/20080731/1217491155
 ;; TODO: 初回ビルド時にauto-insertが暴発する(wsl ubuntu20.04) <- :hookにより解決?
 (use-package autoinsert
-  :straight nil
   :defer t
   ;; :hook (find-file-not-found . auto-insert)
   :hook (find-file . auto-insert)
@@ -107,6 +104,7 @@
       (insert resulting-text))))
 
 (use-package s
+  :ensure t
   :config
   (defun convert-to-lower-camel ()
     (interactive)
@@ -115,6 +113,7 @@
 
 ;;; tabbar
 (use-package tabbar
+  :ensure t
   :init
   (tabbar-mode 1)
   :custom
@@ -203,7 +202,6 @@ are always included."
 
 ;;; Ido
 (use-package ido
-  :straight nil
   :init
   (ido-mode t)
   (ido-everywhere t)
@@ -220,11 +218,13 @@ are always included."
   )
 
 (use-package ido-completing-read+
+  :ensure t
   :after ido
   :init
   (ido-ubiquitous-mode t))
 
 (use-package ido-vertical-mode
+  :ensure t
   :after ido
   :init
   (ido-vertical-mode t)
@@ -234,6 +234,7 @@ are always included."
   )
 
 (use-package smex
+  :ensure t
   :after ido
   :init
   (smex-initialize)
@@ -267,12 +268,13 @@ are always included."
   )
 
 (use-package flycheck
+  :ensure t
   :init
   (global-flycheck-mode))
 
 ;; lsp-mode TODO: use eglot
 (use-package lsp-mode
-  :ensure
+  :ensure t
   :hook ((python-mode) . lsp)
   :commands lsp
   :custom
@@ -296,6 +298,7 @@ are always included."
   )
 
 (use-package lsp-ui
+  :ensure t
   :hook ((lsp-mode) . lsp-ui)
   :commands lsp-ui-mode
   :bind
@@ -307,10 +310,11 @@ are always included."
   (lsp-ui-doc-enable nil)
   )
 
-(use-package company-lsp
-  :commands company-lsp)
+;; (use-package company-lsp
+;;   :commands company-lsp)
 
 (use-package popwin
+  :ensure t
   :config
   (setq display-buffer-function 'popwin:display-buffer))
 
@@ -329,6 +333,7 @@ are always included."
 
 ;; show undo-tree C-x u
 (use-package undo-tree
+  :ensure t
   :after popwin
   :init
   (global-undo-tree-mode t)
@@ -346,6 +351,7 @@ are always included."
   )
 
 (use-package yasnippet
+  :ensure t
   :init
   (yas-global-mode 1)
   :bind
@@ -361,6 +367,7 @@ are always included."
   )
 
 (use-package atomic-chrome
+  :ensure t
   :defer t
   :custom
   (atomic-chrome-url-major-mode-alist
@@ -369,45 +376,6 @@ are always included."
      ))
   )
 
-;; Docker
-(use-package dockerfile-mode
-  :defer t
-  :mode "Dockerfile\\'")
-
-;; Markdown
-(use-package markdown-mode
-  :mode (("\\.markdown\\'" . markdown-mode)
-         ("\\.md\\'" . markdown-mode)
-         ("README\\.md\\'" . gfm-mode)
-         )
-  :custom
-  ;; always open the preview window at the right
-  (markdown-split-window-direction 'right)
-  ;; delete exported HTML file after markdown-live-preview-export is called
-  (markdown-live-preview-delete-export 'delete-on-export)
-  )
-
-;; Qt
-(use-package qml-mode
-  :defer t
-  :mode "\\.qml\\'"
-  :config
-  ;; Change comment style from /* */ to //
-  (with-eval-after-load 'qml-mode
-    (defun my-qml-style()
-      (setq comment-start "//")
-      (setq comment-end "")
-      )
-    (add-hook 'qml-mode-hook 'my-qml-style))
-  )
-
-(use-package toml-mode
-  ;; :straight
-  ;; (:type git :host github :repo "dryman/toml-mode.el")
-  :defer t
-  )
-
-(add-to-list 'auto-mode-alist '("\\.qrc\\'" . nxml-mode))
 
 ;; rust
 ;; $ git clone https://github.com/rust-analyzer/rust-analyzer.git
@@ -415,12 +383,12 @@ are always included."
 ;; $ cargo xtask install --server # will install rust-analyzer into $HOME/.cargo/bin
 
 (use-package rustic
-  :straight
-  (:type git :host github :repo "brotzeit/rustic")
+  :ensure (:host github :repo "brotzeit/rustic" :inherit nil)
   :custom
   (rustic-format-trigger 'on-save)
   ;; (rustic-lsp-server 'rls)
   (rustic-lsp-client 'eglot)
+  :mode "\\.rs\\'"
   :bind (:map rustic-mode-map
               ("C-c C-c l" . flycheck-list-errors)
               ("C-c C-c a" . lsp-execute-code-action)
@@ -443,25 +411,20 @@ are always included."
               )
   )
 
+;; C#
+;; (use-package csharp-mode)
+
 (use-package eglot)
 
 (use-package project)
 
-;; Powershell
 (use-package powershell
+  :ensure t
   ;; Use old powershell due to problem, see
   ;; https://github.com/jschaf/powershell.el/issues/31
   ;; :custom
   ;; (powershell-location-of-exe (or (executable-find "pwsh") (executable-find "powershell")))
-  )
-
-;; CSV
-(use-package csv-mode
-  :defer t
-  :hook ((csv-mode) . csv-align-mode)
-  :init
-  (add-hook 'csv-mode-hook '(lambda () (interactive) (toggle-truncate-lines nil)))
-  )
+ )
 
 (provide '30-basics)
 
