@@ -1,4 +1,4 @@
-;;; theme-settings.el --- Elisp theme settings
+;;; theme-settings.el --- Elisp theme settings -*- lexical-binding: t; -*-
 
 ;; (add-hook 'tty-setup-hook '(lambda () (set-terminal-parameter nil 'background-mode 'dark)))
 
@@ -19,10 +19,7 @@
 
 ;; Theme
 (use-package cyberpunk-theme
-  :ensure (:host github
-           :repo "n3mo/cyberpunk-theme.el"
-           :branch "master"
-           :inherit nil)
+  :ensure t
   :no-require t
   :init
   (when-let* ((library (locate-library "cyberpunk-theme"))

@@ -1,5 +1,5 @@
 ;; $Id: vrml-mode.el,v 1.8 1997/12/19 13:01:48 parisjp Exp $
-;;; vrml-mode.el --- major mode for editing VRML (.wrl) files
+;;; vrml-mode.el --- major mode for editing VRML (.wrl) files -*- lexical-binding: nil; -*-
 
 ;; Copyright (C) 1994 Free Software Foundation, Inc.
 ;; Copyright (C) 1996 Ben Wing.

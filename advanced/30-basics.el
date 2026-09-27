@@ -11,6 +11,20 @@
       (replace-match (concat "\n" indent)))
     (widen)))
 
+(defun my-native-compile-init-directory ()
+  "Native-compile all Emacs configuration files under the init directory."
+  (interactive)
+  (unless (native-comp-available-p)
+    (user-error "Native compilation is not available"))
+
+  ;; Make sure all pending Elpaca orders are complete.
+  (elpaca-wait)
+
+  (let ((init-dir (expand-file-name "init/" user-emacs-directory)))
+    (dolist (file (directory-files-recursively init-dir "\\.el\\'"))
+      (message "Native-compiling %s" file)
+      (native-compile file))))
+
 ;;; Delete endline whitespace with saving files
 ;; (add-hook 'before-save-hook 'delete-trailing-whitespace)
 (defvar delete-trailing-whitespece-before-save t)
@@ -114,7 +128,7 @@
 ;;; tabbar
 (use-package tabbar
   :ensure t
-  :init
+  :config
   (tabbar-mode 1)
   :custom
   ;; tab width
@@ -202,7 +216,7 @@ are always included."
 
 ;;; Ido
 (use-package ido
-  :init
+  :config
   (ido-mode t)
   (ido-everywhere t)
   :config
@@ -220,13 +234,13 @@ are always included."
 (use-package ido-completing-read+
   :ensure t
   :after ido
-  :init
+  :config
   (ido-ubiquitous-mode t))
 
 (use-package ido-vertical-mode
   :ensure t
   :after ido
-  :init
+  :config
   (ido-vertical-mode t)
   :custom
   (ido-vertical-define-keys 'C-n-and-C-p-only) ;; C-n/C-pで候補選択する
@@ -236,7 +250,7 @@ are always included."
 (use-package smex
   :ensure t
   :after ido
-  :init
+  :config
   (smex-initialize)
   :bind
   (("M-x" . smex)
@@ -269,8 +283,8 @@ are always included."
 
 (use-package flycheck
   :ensure t
-  :init
-  (global-flycheck-mode))
+  :config
+  (global-flycheck-mode 1))
 
 ;; lsp-mode TODO: use eglot
 (use-package lsp-mode
@@ -282,19 +296,19 @@ are always included."
   ;; (lsp-clients-clangd-executable "clangd")
   (lsp-eldoc-render-all t)
   (lsp-idle-delay 0.6)
-  ;;; rust settings
-   ;; what to use when checking on-save. "check" is default, I prefer clippy
-  (lsp-rust-analyzer-cargo-watch-command "clippy")
-  ;; This controls the overlays that display type and other hints inline. Enable
-  ;; / disable as you prefer. Well require a `lsp-workspace-restart' to have an
-  ;; effect on open projects.
-  (lsp-rust-analyzer-server-display-inlay-hints t)
-  (lsp-rust-analyzer-display-lifetime-elision-hints-enable "skip_trivial")
-  (lsp-rust-analyzer-display-chaining-hints t)
-  (lsp-rust-analyzer-display-lifetime-elision-hints-use-parameter-names nil)
-  (lsp-rust-analyzer-display-closure-return-type-hints t)
-  (lsp-rust-analyzer-display-parameter-hints nil)
-  (lsp-rust-analyzer-display-reborrow-hints nil)
+  ;; ;;; rust settings
+  ;;  ;; what to use when checking on-save. "check" is default, I prefer clippy
+  ;; (lsp-rust-analyzer-cargo-watch-command "clippy")
+  ;; ;; This controls the overlays that display type and other hints inline. Enable
+  ;; ;; / disable as you prefer. Well require a `lsp-workspace-restart' to have an
+  ;; ;; effect on open projects.
+  ;; (lsp-rust-analyzer-server-display-inlay-hints t)
+  ;; (lsp-rust-analyzer-display-lifetime-elision-hints-enable "skip_trivial")
+  ;; (lsp-rust-analyzer-display-chaining-hints t)
+  ;; (lsp-rust-analyzer-display-lifetime-elision-hints-use-parameter-names nil)
+  ;; (lsp-rust-analyzer-display-closure-return-type-hints t)
+  ;; (lsp-rust-analyzer-display-parameter-hints nil)
+  ;; (lsp-rust-analyzer-display-reborrow-hints nil)
   )
 
 (use-package lsp-ui
@@ -335,9 +349,8 @@ are always included."
 (use-package undo-tree
   :ensure t
   :after popwin
-  :init
-  (global-undo-tree-mode t)
   :config
+  (global-undo-tree-mode t)
   (add-to-list 'popwin:special-display-config
                '(" *undo-tree*" :width 40 :position right))
   :custom
@@ -352,7 +365,7 @@ are always included."
 
 (use-package yasnippet
   :ensure t
-  :init
+  :config
   (yas-global-mode 1)
   :bind
   (("C-M-y" . yas-expand)
@@ -376,44 +389,6 @@ are always included."
      ))
   )
 
-
-;; rust
-;; $ git clone https://github.com/rust-analyzer/rust-analyzer.git
-;; $ cd rust-analyzer
-;; $ cargo xtask install --server # will install rust-analyzer into $HOME/.cargo/bin
-
-(use-package rustic
-  :ensure (:host github :repo "brotzeit/rustic" :inherit nil)
-  :custom
-  (rustic-format-trigger 'on-save)
-  ;; (rustic-lsp-server 'rls)
-  (rustic-lsp-client 'eglot)
-  :mode "\\.rs\\'"
-  :bind (:map rustic-mode-map
-              ("C-c C-c l" . flycheck-list-errors)
-              ("C-c C-c a" . lsp-execute-code-action)
-              ("C-c C-c r" . lsp-rename)
-              ("C-c C-c q" . lsp-workspace-restart)
-              ("C-c C-c Q" . lsp-workspace-shutdown)
-              ("C-c C-c s" . lsp-rust-analyzer-status)
-              ("C-c C-c e" . lsp-rust-analyzer-expand-macro)
-              ("C-c C-c d" . dap-hydra)
-              ("C-c C-c h" . lsp-ui-doc-glance)
-              ("C-c C-r r" . rustic-cargo-run)
-              ("C-c s" . (lambda() (interactive)
-                           (print "Execute current file by rust-script" t)
-                           (print
-                            (shell-command-to-string
-                             (mapconcat #'shell-quote-argument
-                                        (list "rust-script" (buffer-file-name))
-                                        " "))
-                            t)))
-              )
-  )
-
-;; C#
-;; (use-package csharp-mode)
-
 (use-package eglot)
 
 (use-package project)
@@ -424,7 +399,7 @@ are always included."
   ;; https://github.com/jschaf/powershell.el/issues/31
   ;; :custom
   ;; (powershell-location-of-exe (or (executable-find "pwsh") (executable-find "powershell")))
- )
+  )
 
 (provide '30-basics)
 

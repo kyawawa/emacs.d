@@ -3,10 +3,6 @@
 (use-package auctex
   :ensure t
   :defer t
-  :bind (:map reftex-mode-map
-        ("\C-cr" . reftex-reference)
-        ("\C-cl" . reftex-label)
-        ("\C-cc" . reftex-citation))
   :config
   (setq TeX-default-mode 'japanese-latex-mode)
   (setq japanese-LaTeX-default-style "jarticle")
@@ -58,5 +54,16 @@
   :after auctex
   :init
   (company-auctex-init))
+
+(use-package reftex
+  :ensure nil
+  :after auctex
+  :bind
+  (:map reftex-mode-map
+        ;; Put RefTeX key bindings here.
+        ("\C-cr" . reftex-reference)
+        ("\C-cl" . reftex-label)
+        ("\C-cc" . reftex-citation))
+  )
 
 (provide 'my-tex-mode)

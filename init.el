@@ -1,3 +1,5 @@
+;;; init.el --- Emacs configuration -*- lexical-binding: t; -*-
+
 ;; (require 'profiler)
 ;; (profiler-start 'cpu)
 
@@ -70,6 +72,9 @@
 (elpaca elpaca-use-package
         ;; Enable use-package :ensure support for Elpaca.
         (elpaca-use-package-mode))
+;; Ensure use-package integration is active before compiling/loading
+;; configuration files through init-loader.
+(elpaca-wait)
 ;; elpaca
 
 (add-to-list 'load-path (locate-user-emacs-file "site-lisp"))
@@ -88,6 +93,10 @@
 ;;                  (byte-compile-file el)))))
 
 (require 'bind-key)
+
+;; Do not pop warnings for third-party files without lexical-binding cookies.
+(add-to-list 'warning-suppress-types
+             '(files missing-lexbind-cookie))
 
 (use-package init-loader
   :ensure (:wait t)
@@ -221,9 +230,9 @@
 ;; | M-|          | 矩形を入力としてシェルコマンドを実行する。引数が指定されている場合はシェルコマンドの結果が矩形に埋まる
 ;; | M-/          | 矩形の正規表現にマッチする行をハイライト
 (use-package cua-base
-  :init (cua-mode t)
   :bind ("C-x SPC" . cua-set-rectangle-mark)
   :config
+  (cua-mode t)
   (setq cua-enable-cua-keys nil))
 
 ;; Scroll line by line
@@ -287,7 +296,7 @@
 ;;; anzu
 (use-package anzu
   :ensure t
-  :init
+  :config
   (global-anzu-mode +1)
   (set-face-attribute 'anzu-mode-line nil
                       :foreground "#0000ff" :background "orange" :weight 'bold)
@@ -301,7 +310,7 @@
 ;;; dtrt-indent
 (use-package dtrt-indent
   :ensure t
-  :init
+  :config
   (dtrt-indent-global-mode t)
   :custom
   (dtrt-indent-min-quality 50.0))
@@ -348,7 +357,7 @@
 
 ;; magit
 (use-package magit
-  :init
+  :config
   (defalias 'magit 'magit-status)
   :bind
   ("C-x g" . magit-status)
@@ -360,7 +369,7 @@
 ;;; rainbow-mode
 (use-package rainbow-mode
   :ensure t
-  :init
+  :config
   (dolist (mode-hook '(css-mode-hook  web-mode-hook
                        html-mode-hook vrml-mode-hook
                        emacs-lisp-mode-hook qml-mode-hook

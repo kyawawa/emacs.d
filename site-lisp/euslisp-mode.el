@@ -1,5 +1,4 @@
-;; -*- Mode: Emacs-Lisp; Coding: utf-8 -*-
-;;; euslisp-mode.el --- Elisp settings for euslisp-mode
+;;; euslisp-mode.el --- Elisp settings for euslisp-mode -*- lexical-binding: nil; -*-
 
 ;; to change indent for euslisp's method definition ;; begin
 ;;;###autoload

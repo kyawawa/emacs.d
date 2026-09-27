@@ -10,6 +10,14 @@
 (push '(tool-bar-lines . 0) default-frame-alist)
 (push '(vertical-scroll-bars) default-frame-alist)
 
+;; Keep init-loader files byte-compiled, but do not JIT native-compile them.
+(require 'comp-run)
+(add-to-list
+ 'native-comp-jit-compilation-deny-list
+ (regexp-quote
+  (file-name-as-directory
+   (expand-file-name "init" user-emacs-directory))))
+
 ;; disable package.el
 (setq package-enable-at-startup nil)
 
