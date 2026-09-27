@@ -355,17 +355,6 @@
 ;;   (git-gutter:separator-sign "|")
 ;;   (git-gutter:always-show-separator t))
 
-;; magit
-(use-package magit
-  :ensure t
-  :config
-  (defalias 'magit 'magit-status)
-  :bind
-  ("C-x g" . magit-status)
-  ("C-c g" . magit-dispatch)
-  ("C-c f" . magit-file-dispatch)
-  )
-
 (setenv "GIT_EDITOR" "emacsclient")
 (add-hook 'shell-mode-hook 'with-editor-export-git-editor)
 

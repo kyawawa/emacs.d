@@ -214,6 +214,17 @@ are always included."
   ;;                            (lambda (a b) (string< (buffer-name (car a)) (buffer-name (car b))))))))))
   )
 
+;;; git
+(use-package magit
+  :ensure t
+  :config
+  (defalias 'magit 'magit-status)
+  :bind
+  ("C-x g" . magit-status)
+  ("C-c g" . magit-dispatch)
+  ("C-c f" . magit-file-dispatch)
+  )
+
 ;;; Ido
 (use-package ido
   :config
