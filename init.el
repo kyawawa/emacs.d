@@ -327,37 +327,6 @@
   :config
   (add-hook 'gitconfig-mode-hook #'(lambda () (setq indent-tabs-mode nil))))
 
-;; (use-package git-gutter
-;;   :init
-;;   ;; If you enable global minor mode
-;;   (global-git-gutter-mode t)
-;;   ;; If you would like to use git-gutter.el and linum-mode
-;;   ;; (git-gutter:linum-setup)
-;;   ;; If you enable git-gutter-mode for some modes
-;;   ;; (add-hook 'ruby-mode-hook 'git-gutter-mode)
-;;   :config
-;;   (set-face-background 'git-gutter:modified "purple") ;; background color
-;;   (set-face-foreground 'git-gutter:added "green")
-;;   (set-face-foreground 'git-gutter:deleted "red")
-;;   (set-face-foreground 'git-gutter:separator "blue")
-;;   :bind
-;;   ;; ("C-x g" . git-gutter-mode)
-;;   ("C-x v =" . git-gutter:popup-hunk)
-;;   ("C-x p" . git-gutter:previous-hunk)
-;;   ("C-x n" . git-gutter:next-hunk)
-;;   ("C-x v r" . git-gutter:revert-hunk)
-;;   ("C-x v s" . git-gutter:stage-hunk)
-;;   ("C-x v SPC" . git-gutter:mark-hunk)
-;;   :custom
-;;   (git-gutter:modified-sign " ")
-;;   (git-gutter:added-sign "+")
-;;   (git-gutter:deleted-sign "-")
-;;   (git-gutter:separator-sign "|")
-;;   (git-gutter:always-show-separator t))
-
-(setenv "GIT_EDITOR" "emacsclient")
-(add-hook 'shell-mode-hook 'with-editor-export-git-editor)
-
 ;;; rainbow-mode
 (use-package rainbow-mode
   :ensure t

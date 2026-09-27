@@ -215,6 +215,9 @@ are always included."
   )
 
 ;;; git
+(setenv "GIT_EDITOR" "emacsclient")
+(add-hook 'shell-mode-hook 'with-editor-export-git-editor)
+
 (use-package magit
   :ensure t
   :config
@@ -223,6 +226,16 @@ are always included."
   ("C-x g" . magit-status)
   ("C-c g" . magit-dispatch)
   ("C-c f" . magit-file-dispatch)
+  )
+
+;;; uncommit changes highlighting
+(use-package diff-hl
+  :ensure t
+  :hook (dired-mode . diff-hl-dired-mode)
+  :config
+  (global-diff-hl-mode 1)
+  (unless (window-system)
+    (diff-hl-margin-mode))
   )
 
 ;;; Ido
