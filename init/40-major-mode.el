@@ -50,7 +50,7 @@
          ))
 
 (use-package cmake-mode
-  :ensure t
+  :ensure (:depth 1)
   :defer t)
 
 (use-package euslisp-mode
