@@ -68,6 +68,30 @@
 (add-hook 'after-init-hook #'elpaca-process-queues)
 (elpaca `(,@elpaca-order))
 
+(defvar my/elpaca-wait-count 0
+  "Number of timed `elpaca-wait' calls during startup.")
+
+(defun my/profile-elpaca-wait (original-function &rest args)
+  "Measure `elpaca-wait' and record a backtrace for slow calls."
+  (setq my/elpaca-wait-count (1+ my/elpaca-wait-count))
+  (let ((start-time (current-time))
+        (trace (with-output-to-string
+                 (backtrace))))
+    (prog1
+        (apply original-function args)
+      (let ((elapsed
+             (float-time
+              (time-subtract (current-time) start-time))))
+        (message "elpaca-wait #%d: %.6f sec"
+                 my/elpaca-wait-count elapsed)
+        (when (> elapsed 0.1)
+          (with-current-buffer
+              (get-buffer-create "*Elpaca Wait Trace*")
+            (erase-buffer)
+            (insert trace)))))))
+
+(advice-add 'elpaca-wait :around #'my/profile-elpaca-wait)
+
 ;; Install use-package support
 (elpaca elpaca-use-package
         ;; Enable use-package :ensure support for Elpaca.
@@ -98,13 +122,18 @@
 (add-to-list 'warning-suppress-types
              '(files missing-lexbind-cookie))
 
+;; Install and activate init-loader synchronously.
+(elpaca (init-loader :wait t))
+
 (use-package init-loader
-  :ensure (:wait t)
+  :ensure nil
   :custom
   (init-loader-byte-compile t)
   (init-loader-show-log-after-init 'error-only)
   :config
   (init-loader-load (expand-file-name "init" user-emacs-directory))
+  ;; Start packages queued by init-loader.
+  (elpaca-process-queues)
   )
 
 (add-hook 'emacs-startup-hook
